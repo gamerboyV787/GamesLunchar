@@ -185,8 +185,11 @@
         <div id="roomCodeDisplay" class="room-code hidden">
           <p>Dein Raumcode:</p>
           <div class="code-box" id="codeText"></div>
-          <p class="waiting-text">Warte auf Mitspieler...</p>
-          <button class="btn-copy" onclick="copyCode()">📋 Code kopieren</button>
+          <p style="color:var(--text2);font-size:0.85rem">Teile diesen Code mit deinem Freund, dann klicke Start!</p>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;justify-content:center;margin-top:0.3rem">
+            <button class="btn-copy" onclick="copyCode()">📋 Code kopieren</button>
+            <button class="btn-primary" style="padding:0.5rem 1.2rem;font-size:0.9rem" onclick="startHostGame()">▶ Spiel starten</button>
+          </div>
         </div>
       </div>
       <div id="tab-join" class="tab-content hidden">
@@ -203,7 +206,6 @@
     <p>Made with ❤️ – GamesLunchar © 2025</p>
   </footer>
 
-  <script src="/socket.io/socket.io.js"></script>
   <script src="js/lobby.js"></script>
   <script>drawThumbnails();</script>
 </body>

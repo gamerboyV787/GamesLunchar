@@ -8,6 +8,7 @@ const params = new URLSearchParams(window.location.search);
 const MODE = params.get('mode') || 'bot';        // bot | local | online
 const DIFFICULTY = params.get('diff') || 'medium'; // easy | medium | hard
 const ROOM_CODE = params.get('room') || '';
+const ROLE = params.get('role') || 'guest';       // host | guest
 
 // Update UI labels
 document.getElementById('modeLabel').textContent =
@@ -335,57 +336,64 @@ const keys = {};
 document.addEventListener('keydown', e => { keys[e.code] = true; });
 document.addEventListener('keyup',   e => { keys[e.code] = false; });
 
-// ========== Online Multiplayer ==========
-let socket = null;
-let myPlayerNum = 1;
+// ========== Online Multiplayer (PeerJS – no server needed) ==========
+let peer = null;
+let conn = null;
+let myPlayerNum = ROLE === 'host' ? 1 : 2;
 let online = MODE === 'online';
-let opponentReady = false;
 
 if (online) {
-  socket = io();
   const connectScreen = document.getElementById('connectingScreen');
   const connectMsg = document.getElementById('connectMsg');
   const connectCode = document.getElementById('connectCode');
-
   connectScreen.classList.remove('hidden');
 
-  // Rejoin room
-  const roomCode = ROOM_CODE;
-  connectCode.textContent = roomCode;
+  const PEER_ID = 'gameslu-' + ROOM_CODE;
 
-  socket.on('connect', () => {
-    socket.emit('join-room', { code: roomCode, game: 'stickman-fight' });
-  });
-
-  socket.on('room-joined', ({ code, playerNum }) => {
-    myPlayerNum = playerNum;
-    connectMsg.textContent = `Du bist Spieler ${playerNum}. Verbunden!`;
-    connectScreen.classList.add('hidden');
-    opponentReady = true;
-    initGame();
-  });
-
-  socket.on('game-start', () => {
-    connectScreen.classList.add('hidden');
-    opponentReady = true;
-    initGame();
-  });
-
-  socket.on('opponent-input', (data) => {
-    handleOpponentInput(data);
-  });
-
-  socket.on('opponent-disconnected', () => {
-    showMessage('Gegner hat die Verbindung getrennt!');
-  });
-
-  socket.on('join-error', ({ message }) => {
-    connectMsg.textContent = `Fehler: ${message}`;
-  });
-
-  // If host, wait
-  if (!ROOM_CODE) {
-    connectMsg.textContent = 'Erstelle Raum...';
+  if (ROLE === 'host') {
+    connectCode.textContent = ROOM_CODE;
+    connectMsg.textContent = 'Warte auf Mitspieler…';
+    peer = new Peer(PEER_ID);
+    peer.on('open', () => {
+      connectMsg.textContent = 'Bereit! Teile den Code mit deinem Freund.';
+    });
+    peer.on('connection', (c) => {
+      conn = c;
+      conn.on('open', () => {
+        conn.send({ type: 'start', playerNum: 2 });
+        connectScreen.classList.add('hidden');
+        initGame();
+      });
+      conn.on('data', (data) => handleOpponentInput(data));
+      conn.on('close', () => showMessage('Gegner hat die Verbindung getrennt!'));
+    });
+    peer.on('error', (err) => {
+      connectMsg.textContent = `Fehler: ${err.type} – bitte Seite neu laden.`;
+    });
+  } else {
+    // Guest
+    connectCode.textContent = ROOM_CODE;
+    connectMsg.textContent = 'Verbinde mit Host…';
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(PEER_ID, { reliable: true });
+      conn.on('open', () => {
+        connectMsg.textContent = 'Verbunden!';
+      });
+      conn.on('data', (data) => {
+        if (data.type === 'start') {
+          connectScreen.classList.add('hidden');
+          initGame();
+        } else {
+          handleOpponentInput(data);
+        }
+      });
+      conn.on('close', () => showMessage('Gegner hat die Verbindung getrennt!'));
+      conn.on('error', (err) => { connectMsg.textContent = `Verbindungsfehler: ${err}`; });
+    });
+    peer.on('error', (err) => {
+      connectMsg.textContent = `Fehler: ${err.type}. Ist der Code richtig?`;
+    });
   }
 } else {
   initGame();
@@ -406,7 +414,7 @@ function handleOpponentInput(data) {
 }
 
 function sendInput(inputObj) {
-  if (online && socket) socket.emit('game-input', inputObj);
+  if (online && conn && conn.open) conn.send(inputObj);
 }
 
 // ========== Init / Restart ==========

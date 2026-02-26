@@ -3,6 +3,7 @@ const params = new URLSearchParams(window.location.search);
 const MODE = params.get('mode') || 'bot';
 const DIFFICULTY = params.get('diff') || 'medium';
 const ROOM_CODE = params.get('room') || '';
+const ROLE = params.get('role') || 'guest';
 
 document.getElementById('modeLabel').textContent =
   MODE === 'bot' ? `🤖 vs KI (${DIFFICULTY})` : MODE === 'local' ? '👥 Lokal' : '🌐 Online';
@@ -24,21 +25,43 @@ let winCells = null;
 let hoverCol = -1;
 let dropAnim = null; // { col, row, player, y, targetY }
 
-// Online
-let socket = null;
-let myPlayer = 1;
+// Online (PeerJS)
+let peer = null, conn = null;
+let myPlayer = ROLE === 'host' ? 1 : 2;
 let online = MODE === 'online';
 
 if (online) {
-  socket = io();
   document.getElementById('connectingScreen').classList.remove('hidden');
   document.getElementById('connectCode').textContent = ROOM_CODE;
-  socket.on('connect', () => socket.emit('join-room', { code: ROOM_CODE, game: 'connect4' }));
-  socket.on('room-joined', ({ playerNum }) => { myPlayer = playerNum; document.getElementById('connectingScreen').classList.add('hidden'); resetGame(); });
-  socket.on('game-start', () => { document.getElementById('connectingScreen').classList.add('hidden'); resetGame(); });
-  socket.on('opponent-input', (data) => { if (data.col !== undefined) dropPiece(data.col, false); });
-  socket.on('join-error', ({ message }) => { document.getElementById('connectMsg').textContent = `Fehler: ${message}`; });
-  socket.on('opponent-disconnected', () => { document.getElementById('turnInfo').textContent = 'Gegner getrennt!'; });
+  const PEER_ID = 'gameslu-' + ROOM_CODE;
+
+  if (ROLE === 'host') {
+    document.getElementById('connectMsg').textContent = 'Warte auf Mitspieler…';
+    peer = new Peer(PEER_ID);
+    peer.on('connection', (c) => {
+      conn = c;
+      conn.on('open', () => {
+        conn.send({ type: 'start' });
+        document.getElementById('connectingScreen').classList.add('hidden');
+        resetGame();
+      });
+      conn.on('data', (data) => { if (data.col !== undefined) dropPiece(data.col, false); });
+      conn.on('close', () => { document.getElementById('turnInfo').textContent = 'Gegner getrennt!'; });
+    });
+    peer.on('error', (err) => { document.getElementById('connectMsg').textContent = `Fehler: ${err.type}`; });
+  } else {
+    document.getElementById('connectMsg').textContent = 'Verbinde mit Host…';
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(PEER_ID, { reliable: true });
+      conn.on('data', (data) => {
+        if (data.type === 'start') { document.getElementById('connectingScreen').classList.add('hidden'); resetGame(); }
+        else if (data.col !== undefined) dropPiece(data.col, false);
+      });
+      conn.on('close', () => { document.getElementById('turnInfo').textContent = 'Gegner getrennt!'; });
+    });
+    peer.on('error', (err) => { document.getElementById('connectMsg').textContent = `Fehler: ${err.type}. Code richtig?`; });
+  }
 }
 
 function resetBoard() {
@@ -59,7 +82,7 @@ function dropPiece(col, isLocal = true) {
   if (row === -1) return;
 
   board[row][col] = currentPlayer;
-  if (online && isLocal) socket.emit('game-input', { col });
+  if (online && isLocal && conn && conn.open) conn.send({ col });
 
   // Animate
   const cx = PAD + col * CELL + CELL / 2;

@@ -3,6 +3,7 @@ const params = new URLSearchParams(window.location.search);
 const MODE = params.get('mode') || 'bot';
 const DIFFICULTY = params.get('diff') || 'medium';
 const ROOM_CODE = params.get('room') || '';
+const ROLE = params.get('role') || 'guest';
 
 document.getElementById('modeLabel').textContent =
   MODE === 'bot' ? `🤖 vs KI (${DIFFICULTY})` : MODE === 'local' ? '👥 Lokal' : '🌐 Online';
@@ -20,32 +21,46 @@ let scores = { X: 0, O: 0, D: 0 };
 let winLine = null;
 let animFrame = 0;
 
-// Online
-let socket = null;
-let mySymbol = 'X';
+// Online (PeerJS – no server needed)
+let peer = null, conn = null;
+let mySymbol = ROLE === 'host' ? 'X' : 'O';
 let online = MODE === 'online';
 
 if (online) {
-  socket = io();
   const cs = document.getElementById('connectingScreen');
   cs.classList.remove('hidden');
   document.getElementById('connectCode').textContent = ROOM_CODE;
+  const PEER_ID = 'gameslu-' + ROOM_CODE;
 
-  socket.on('connect', () => socket.emit('join-room', { code: ROOM_CODE, game: 'tictactoe' }));
-  socket.on('room-joined', ({ playerNum }) => {
-    mySymbol = playerNum === 1 ? 'X' : 'O';
-    document.getElementById('connectingScreen').classList.add('hidden');
-    resetGame();
-  });
-  socket.on('game-start', () => {
-    document.getElementById('connectingScreen').classList.add('hidden');
-    resetGame();
-  });
-  socket.on('opponent-input', (data) => {
-    if (data.index !== undefined) makeMove(data.index, false);
-  });
-  socket.on('join-error', ({ message }) => { document.getElementById('connectMsg').textContent = `Fehler: ${message}`; });
-  socket.on('opponent-disconnected', () => { document.getElementById('turnInfo').textContent = 'Gegner getrennt!'; });
+  if (ROLE === 'host') {
+    document.getElementById('connectMsg').textContent = 'Warte auf Mitspieler…';
+    peer = new Peer(PEER_ID);
+    peer.on('open', () => {});
+    peer.on('connection', (c) => {
+      conn = c;
+      conn.on('open', () => {
+        conn.send({ type: 'start' });
+        cs.classList.add('hidden');
+        resetGame();
+      });
+      conn.on('data', (data) => { if (data.index !== undefined) makeMove(data.index, false); });
+      conn.on('close', () => { document.getElementById('turnInfo').textContent = 'Gegner getrennt!'; });
+    });
+    peer.on('error', (err) => { document.getElementById('connectMsg').textContent = `Fehler: ${err.type}`; });
+  } else {
+    document.getElementById('connectMsg').textContent = 'Verbinde mit Host…';
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(PEER_ID, { reliable: true });
+      conn.on('open', () => { document.getElementById('connectMsg').textContent = 'Verbunden…'; });
+      conn.on('data', (data) => {
+        if (data.type === 'start') { cs.classList.add('hidden'); resetGame(); }
+        else if (data.index !== undefined) makeMove(data.index, false);
+      });
+      conn.on('close', () => { document.getElementById('turnInfo').textContent = 'Gegner getrennt!'; });
+    });
+    peer.on('error', (err) => { document.getElementById('connectMsg').textContent = `Fehler: ${err.type}. Code richtig?`; });
+  }
 }
 
 const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -65,7 +80,7 @@ function makeMove(index, isLocal = true) {
   if (MODE === 'bot' && !isLocal) { /* bot move, always valid */ }
 
   board[index] = currentPlayer;
-  if (online && isLocal) socket.emit('game-input', { index });
+  if (online && isLocal && conn && conn.open) conn.send({ index });
 
   const result = checkWinner();
   if (result) {

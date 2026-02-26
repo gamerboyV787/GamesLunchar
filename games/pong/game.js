@@ -3,6 +3,7 @@ const params = new URLSearchParams(window.location.search);
 const MODE = params.get('mode') || 'bot';
 const DIFFICULTY = params.get('diff') || 'medium';
 const ROOM_CODE = params.get('room') || '';
+const ROLE = params.get('role') || 'guest';
 
 document.getElementById('modeLabel').textContent =
   MODE === 'bot' ? `🤖 vs KI (${DIFFICULTY})` : MODE === 'local' ? '👥 Lokal' : '🌐 Online';
@@ -30,47 +31,64 @@ let ball = { x: W/2, y: H/2, vx: 0, vy: 0, speed: 6 };
 let gameRunning = false;
 let particles = [];
 
-// Online
-let socket = null;
-let myPlayer = 1;
+// Online (PeerJS)
+let peer = null, conn = null;
+let myPlayer = ROLE === 'host' ? 1 : 2;
 let online = MODE === 'online';
 
 if (online) {
-  socket = io();
   document.getElementById('connectingScreen').classList.remove('hidden');
   document.getElementById('connectCode').textContent = ROOM_CODE;
   document.getElementById('startOverlay').classList.add('hidden');
-  socket.on('connect', () => socket.emit('join-room', { code: ROOM_CODE, game: 'pong' }));
-  socket.on('room-joined', ({ playerNum }) => {
-    myPlayer = playerNum;
-    document.getElementById('connectingScreen').classList.add('hidden');
-    document.getElementById('startOverlay').classList.remove('hidden');
-    if (playerNum === 2) {
-      document.getElementById('p1CtrlLabel').textContent = 'Gegner';
-      document.getElementById('p2ctrl').style.display = 'flex';
-      document.getElementById('p2CtrlLabel').textContent = 'Du';
-    }
-  });
-  socket.on('game-start', () => {
-    document.getElementById('connectingScreen').classList.add('hidden');
-    document.getElementById('startOverlay').classList.remove('hidden');
-  });
-  socket.on('opponent-input', (data) => {
-    if (data.paddleY !== undefined) {
-      const opp = myPlayer === 1 ? p2 : p1;
-      opp.y = data.paddleY;
-    }
-    if (data.ballState && myPlayer === 2) {
-      ball.x = W - data.ballState.x;
-      ball.y = data.ballState.y;
-      ball.vx = -data.ballState.vx;
-      ball.vy = data.ballState.vy;
-    }
-  });
-  socket.on('join-error', ({ message }) => { document.getElementById('connectMsg').textContent = `Fehler: ${message}`; });
-  socket.on('opponent-disconnected', () => { document.getElementById('startSub').textContent = 'Gegner getrennt!'; });
+  const PEER_ID = 'gameslu-' + ROOM_CODE;
+
+  if (ROLE === 'host') {
+    document.getElementById('connectMsg').textContent = 'Warte auf Mitspieler…';
+    peer = new Peer(PEER_ID);
+    peer.on('connection', (c) => {
+      conn = c;
+      conn.on('open', () => {
+        conn.send({ type: 'start' });
+        document.getElementById('connectingScreen').classList.add('hidden');
+        document.getElementById('startOverlay').classList.remove('hidden');
+      });
+      conn.on('data', handlePeerData);
+      conn.on('close', () => { document.getElementById('startSub').textContent = 'Gegner getrennt!'; });
+    });
+    peer.on('error', (err) => { document.getElementById('connectMsg').textContent = `Fehler: ${err.type}`; });
+  } else {
+    document.getElementById('connectMsg').textContent = 'Verbinde mit Host…';
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(PEER_ID, { reliable: false }); // unreliable = lower latency for pong
+      conn.on('data', (data) => {
+        if (data.type === 'start') {
+          document.getElementById('connectingScreen').classList.add('hidden');
+          document.getElementById('startOverlay').classList.remove('hidden');
+          document.getElementById('p1CtrlLabel').textContent = 'Gegner';
+          document.getElementById('p2ctrl').style.display = 'flex';
+          document.getElementById('p2CtrlLabel').textContent = 'Du';
+        } else { handlePeerData(data); }
+      });
+      conn.on('close', () => { document.getElementById('startSub').textContent = 'Gegner getrennt!'; });
+    });
+    peer.on('error', (err) => { document.getElementById('connectMsg').textContent = `Fehler: ${err.type}. Code richtig?`; });
+  }
 } else {
   document.getElementById('startOverlay').classList.remove('hidden');
+}
+
+function handlePeerData(data) {
+  if (data.paddleY !== undefined) {
+    const opp = myPlayer === 1 ? p2 : p1;
+    opp.y = data.paddleY;
+  }
+  if (data.ballState && myPlayer === 2) {
+    ball.x = W - data.ballState.x;
+    ball.y = data.ballState.y;
+    ball.vx = -data.ballState.vx;
+    ball.vy = data.ballState.vy;
+  }
 }
 
 const keys = {};
@@ -158,11 +176,11 @@ function updateGame() {
   p2.y = clamp(p2.y, 0, H - PADDLE_H);
 
   // Send paddle position online
-  if (online && gameRunning) {
+  if (online && gameRunning && conn && conn.open) {
     const myPaddle = myPlayer === 1 ? p1 : p2;
-    socket.emit('game-input', { paddleY: myPaddle.y });
+    conn.send({ paddleY: myPaddle.y });
     if (myPlayer === 1) {
-      socket.emit('game-input', { ballState: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy } });
+      conn.send({ ballState: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy } });
     }
   }
 
