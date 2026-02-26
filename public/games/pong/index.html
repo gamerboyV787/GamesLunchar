@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pong – GamesLunchar</title>
+  <link rel="stylesheet" href="../../css/style.css" />
+  <style>
+    #pongCanvas { background: #0a0a1a; }
+    .pong-score {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .pong-score span { font-size: 3rem; font-family: monospace; }
+    .p1-score { color: #00ff88; }
+    .p2-score { color: #ff4466; }
+  </style>
+</head>
+<body class="game-page">
+  <div class="game-topbar">
+    <a href="../../index.html">← Lobby</a>
+    <h2>🏓 Pong</h2>
+    <span id="modeLabel" style="font-size:0.82rem;color:var(--text2)"></span>
+  </div>
+  <div class="game-area">
+    <div class="pong-score">
+      <div class="p1-score"><span id="p1Score">0</span> <small id="p1Name">Spieler 1</small></div>
+      <div style="color:var(--text2)">:</div>
+      <div class="p2-score"><small id="p2Name">Spieler 2</small> <span id="p2Score">0</span></div>
+    </div>
+    <div class="canvas-wrap" style="position:relative">
+      <canvas id="pongCanvas" width="900" height="500"></canvas>
+      <div class="game-overlay hidden" id="resultOverlay">
+        <div class="overlay-title" id="resultText"></div>
+        <div class="overlay-sub">Erstes Mal 7 Punkte gewinnt!</div>
+        <div class="overlay-buttons">
+          <button class="btn-primary" onclick="resetGame()">Nochmal</button>
+          <a href="../../index.html" class="btn-mode">← Lobby</a>
+        </div>
+      </div>
+      <div class="game-overlay hidden" id="startOverlay">
+        <div class="overlay-title">PONG</div>
+        <div class="overlay-sub" id="startSub">Drücke eine Taste um zu starten</div>
+        <div class="overlay-buttons">
+          <button class="btn-primary" onclick="startGame()">Spielen!</button>
+        </div>
+      </div>
+      <div class="connecting-screen hidden" id="connectingScreen">
+        <div class="spinner"></div>
+        <p>Verbinde...</p>
+        <p style="color:var(--text2)" id="connectMsg">Warte auf Mitspieler...</p>
+        <p style="color:var(--accent);font-weight:700;letter-spacing:4px" id="connectCode"></p>
+      </div>
+    </div>
+    <div class="controls-hint">
+      <div class="ctrl-group">
+        <span id="p1CtrlLabel">Spieler 1</span>
+        <div><kbd>W</kbd><kbd>S</kbd> Bewegen</div>
+      </div>
+      <div class="ctrl-group" id="p2ctrl">
+        <span id="p2CtrlLabel">Spieler 2</span>
+        <div><kbd>↑</kbd><kbd>↓</kbd> Bewegen</div>
+      </div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

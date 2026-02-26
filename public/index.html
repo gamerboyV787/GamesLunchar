@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GamesLunchar – Spielehalle</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <span class="logo-icon">⚔️</span>
+      <span class="logo-text">Games<span class="accent">Lunchar</span></span>
+    </div>
+    <nav>
+      <a href="#games">Spiele</a>
+      <a href="#howto">Anleitung</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Deine Online-<span class="accent">Spielehalle</span></h1>
+      <p>Spiele gegen KI, lokal mit Freunden oder online – überall!</p>
+      <a href="#games" class="btn-primary">Jetzt spielen</a>
+    </div>
+    <div class="hero-art" id="heroCanvas"></div>
+  </section>
+
+  <section class="features">
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <h3>Gegen KI</h3>
+      <p>Leicht, Mittel oder Schwer – fordere unsere schlaue KI heraus!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">👥</div>
+      <h3>Lokal mit Freund</h3>
+      <p>Teilt euch eine Tastatur und kämpft Seite an Seite!</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🌐</div>
+      <h3>Online mit Freund</h3>
+      <p>Teile deinen Raumcode und spiel überall auf der Welt!</p>
+    </div>
+  </section>
+
+  <section id="games" class="games-section">
+    <h2>Alle <span class="accent">Spiele</span></h2>
+    <div class="games-grid">
+
+      <!-- Stickman Fight -->
+      <div class="game-card" data-game="stickman-fight">
+        <div class="game-thumb" id="thumb-stickman"></div>
+        <div class="game-info">
+          <h3>Stickman Fight</h3>
+          <p>2D-Kampfspiel mit packenden Stickman-Kämpfern, Combos und Spezialangriffen!</p>
+          <div class="game-badges">
+            <span class="badge badge-2p">2 Spieler</span>
+            <span class="badge badge-action">Action</span>
+          </div>
+          <div class="mode-buttons">
+            <button class="btn-mode" onclick="openGame('stickman-fight','bot')">🤖 vs Bot</button>
+            <button class="btn-mode" onclick="openGame('stickman-fight','local')">👥 Lokal</button>
+            <button class="btn-mode btn-online" onclick="openGame('stickman-fight','online')">🌐 Online</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tic-Tac-Toe -->
+      <div class="game-card" data-game="tictactoe">
+        <div class="game-thumb" id="thumb-ttt"></div>
+        <div class="game-info">
+          <h3>Tic-Tac-Toe</h3>
+          <p>Der Klassiker! Kreise und Kreuze – wer zuerst drei in einer Reihe hat, gewinnt!</p>
+          <div class="game-badges">
+            <span class="badge badge-2p">2 Spieler</span>
+            <span class="badge badge-strategy">Strategie</span>
+          </div>
+          <div class="mode-buttons">
+            <button class="btn-mode" onclick="openGame('tictactoe','bot')">🤖 vs Bot</button>
+            <button class="btn-mode" onclick="openGame('tictactoe','local')">👥 Lokal</button>
+            <button class="btn-mode btn-online" onclick="openGame('tictactoe','online')">🌐 Online</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connect 4 -->
+      <div class="game-card" data-game="connect4">
+        <div class="game-thumb" id="thumb-c4"></div>
+        <div class="game-info">
+          <h3>Vier Gewinnt</h3>
+          <p>Verbinde 4 Steine in einer Reihe, bevor dein Gegner es tut!</p>
+          <div class="game-badges">
+            <span class="badge badge-2p">2 Spieler</span>
+            <span class="badge badge-strategy">Strategie</span>
+          </div>
+          <div class="mode-buttons">
+            <button class="btn-mode" onclick="openGame('connect4','bot')">🤖 vs Bot</button>
+            <button class="btn-mode" onclick="openGame('connect4','local')">👥 Lokal</button>
+            <button class="btn-mode btn-online" onclick="openGame('connect4','online')">🌐 Online</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pong -->
+      <div class="game-card" data-game="pong">
+        <div class="game-thumb" id="thumb-pong"></div>
+        <div class="game-info">
+          <h3>Pong</h3>
+          <p>Das Urvater aller Spiele – schlage den Ball und gewinne Punkte!</p>
+          <div class="game-badges">
+            <span class="badge badge-2p">2 Spieler</span>
+            <span class="badge badge-arcade">Arcade</span>
+          </div>
+          <div class="mode-buttons">
+            <button class="btn-mode" onclick="openGame('pong','bot')">🤖 vs Bot</button>
+            <button class="btn-mode" onclick="openGame('pong','local')">👥 Lokal</button>
+            <button class="btn-mode btn-online" onclick="openGame('pong','online')">🌐 Online</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="howto" class="howto-section">
+    <h2>So wird <span class="accent">gespielt</span></h2>
+    <div class="howto-grid">
+      <div class="howto-card">
+        <h4>🤖 Gegen KI</h4>
+        <ol>
+          <li>Wähle ein Spiel aus</li>
+          <li>Klicke auf „vs Bot"</li>
+          <li>Wähle die Schwierigkeit</li>
+          <li>Los geht's!</li>
+        </ol>
+      </div>
+      <div class="howto-card">
+        <h4>👥 Lokal (selbes Gerät)</h4>
+        <ol>
+          <li>Wähle ein Spiel aus</li>
+          <li>Klicke auf „Lokal"</li>
+          <li>Spieler 1 & 2 teilen die Tastatur</li>
+          <li>Los geht's!</li>
+        </ol>
+      </div>
+      <div class="howto-card">
+        <h4>🌐 Online</h4>
+        <ol>
+          <li>Wähle ein Spiel aus</li>
+          <li>Klicke auf „Online"</li>
+          <li>Erstelle einen Raum oder tritt bei</li>
+          <li>Teile den Code mit deinem Freund!</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Difficulty Modal -->
+  <div id="diffModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Schwierigkeit wählen</h3>
+      <p>Wähle deine gewünschte Schwierigkeit für den Kampf gegen die KI!</p>
+      <div class="diff-buttons">
+        <button class="btn-diff btn-easy" onclick="startWithDiff('easy')">😊 Leicht</button>
+        <button class="btn-diff btn-medium" onclick="startWithDiff('medium')">😐 Mittel</button>
+        <button class="btn-diff btn-hard" onclick="startWithDiff('hard')">😈 Schwer</button>
+      </div>
+      <button class="btn-cancel" onclick="closeDiffModal()">Abbrechen</button>
+    </div>
+  </div>
+
+  <!-- Online Modal -->
+  <div id="onlineModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Online spielen</h3>
+      <div class="online-tabs">
+        <button class="tab active" onclick="switchTab('create')">Raum erstellen</button>
+        <button class="tab" onclick="switchTab('join')">Raum beitreten</button>
+      </div>
+      <div id="tab-create" class="tab-content">
+        <p>Erstelle einen Raum und teile den Code mit deinem Freund!</p>
+        <button class="btn-primary" onclick="createOnlineRoom()">Raum erstellen</button>
+        <div id="roomCodeDisplay" class="room-code hidden">
+          <p>Dein Raumcode:</p>
+          <div class="code-box" id="codeText"></div>
+          <p class="waiting-text">Warte auf Mitspieler...</p>
+          <button class="btn-copy" onclick="copyCode()">📋 Code kopieren</button>
+        </div>
+      </div>
+      <div id="tab-join" class="tab-content hidden">
+        <p>Gib den Raumcode deines Freundes ein:</p>
+        <input type="text" id="joinCodeInput" placeholder="z.B. ABC123" maxlength="6" />
+        <button class="btn-primary" onclick="joinOnlineRoom()">Beitreten</button>
+        <p id="joinError" class="error-text hidden"></p>
+      </div>
+      <button class="btn-cancel" onclick="closeOnlineModal()">Abbrechen</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Made with ❤️ – GamesLunchar © 2025</p>
+  </footer>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/lobby.js"></script>
+  <script>drawThumbnails();</script>
+</body>
+</html>

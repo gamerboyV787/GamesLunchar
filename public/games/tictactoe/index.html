@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe – GamesLunchar</title>
+  <link rel="stylesheet" href="../../css/style.css" />
+  <style>
+    #tttCanvas { cursor: pointer; }
+    .score-board { display: flex; gap: 2rem; align-items: center; font-size: 1.1rem; font-weight: 700; }
+    .score-item { text-align: center; }
+    .score-num { font-size: 2rem; color: var(--accent); }
+    .score-item.p2 .score-num { color: var(--red); }
+    .score-item.draw .score-num { color: var(--text2); }
+  </style>
+</head>
+<body class="game-page">
+  <div class="game-topbar">
+    <a href="../../index.html">← Lobby</a>
+    <h2>✖️ Tic-Tac-Toe</h2>
+    <span id="modeLabel" style="font-size:0.82rem;color:var(--text2)"></span>
+  </div>
+  <div class="game-area">
+    <div class="score-board">
+      <div class="score-item">
+        <div id="p1Name">Spieler 1 (✖)</div>
+        <div class="score-num" id="p1Score">0</div>
+      </div>
+      <div class="score-item draw">
+        <div>Unentschieden</div>
+        <div class="score-num" id="drawScore">0</div>
+      </div>
+      <div class="score-item p2">
+        <div id="p2Name">Spieler 2 (○)</div>
+        <div class="score-num" id="p2Score">0</div>
+      </div>
+    </div>
+    <div style="color:var(--accent);font-weight:700;font-size:1.1rem" id="turnInfo">Spieler 1 ist dran</div>
+    <div class="canvas-wrap" style="position:relative">
+      <canvas id="tttCanvas" width="420" height="420"></canvas>
+      <div class="game-overlay hidden" id="resultOverlay">
+        <div class="overlay-title" id="resultText"></div>
+        <div class="overlay-buttons">
+          <button class="btn-primary" onclick="resetGame()">Nochmal</button>
+          <a href="../../index.html" class="btn-mode">← Lobby</a>
+        </div>
+      </div>
+      <div class="connecting-screen hidden" id="connectingScreen">
+        <div class="spinner"></div>
+        <p>Verbinde...</p>
+        <p style="color:var(--text2)" id="connectMsg">Warte auf Mitspieler...</p>
+        <p style="color:var(--accent);font-weight:700;letter-spacing:4px" id="connectCode"></p>
+      </div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
